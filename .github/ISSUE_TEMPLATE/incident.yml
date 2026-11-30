@@ -1,0 +1,43 @@
+name: Incident
+description: Declare an incident (see incidents/README.md)
+title: "[P?] <environment>: <symptom>"
+labels: ["incident"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options: [P1, P2, P3]
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options: [production, staging]
+    validations:
+      required: true
+  - type: input
+    id: detected
+    attributes:
+      label: Detected by
+      description: Alarm name or who reported it
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Who is affected and since when (UTC)
+    validations:
+      required: true
+  - type: input
+    id: roles
+    attributes:
+      label: Roles
+      description: Incident lead, communications, scribe
+  - type: textarea
+    id: log
+    attributes:
+      label: Incident log
+      description: Paste incidents/templates/incident-log.md and keep it updated

@@ -1,0 +1,60 @@
+name: status page
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - status/incidents.json
+      - scripts/status-check.py
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: status-page
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: vars.STATUS_TARGETS != ''
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: load check history
+        run: |
+          if git ls-remote --exit-code --heads origin status-data >/dev/null 2>&1; then
+            git fetch --depth 1 origin status-data
+            git worktree add status-data origin/status-data
+          else
+            mkdir -p status-data
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: probe services and build page
+        env:
+          STATUS_TARGETS: ${{ vars.STATUS_TARGETS }}
+        run: python3 scripts/status-check.py --history status-data/history.json --out site
+      - name: save check history
+        run: |
+          cd status-data
+          git init -q 2>/dev/null || true
+          git config user.name "status-bot"
+          git config user.email "status-bot@users.noreply.github.com"
+          git checkout -q -B status-data
+          git add history.json
+          git commit -q -m "status check" || exit 0
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" status-data
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4

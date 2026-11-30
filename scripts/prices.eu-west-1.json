@@ -1,0 +1,21 @@
+{
+  "region": "eu-west-1",
+  "source": "AWS Pricing API, on demand, read November 2026",
+  "hours_per_month": 730,
+  "fargate_vcpu_hour": 0.04048,
+  "fargate_gb_hour": 0.004445,
+  "nat_hour": 0.048,
+  "nat_gb": 0.048,
+  "alb_hour": 0.0252,
+  "alb_lcu_hour": 0.008,
+  "rds_instance_hour": {
+    "db.t4g.micro": {"single": 0.017, "multi": 0.035},
+    "db.t4g.small": {"single": 0.035, "multi": 0.069}
+  },
+  "rds_gp3_gb_month": {"single": 0.127, "multi": 0.254},
+  "secret_month": 0.40,
+  "alarm_metric_month": 0.10,
+  "logs_ingest_gb": 0.57,
+  "logs_storage_gb_month": 0.03,
+  "ecr_gb_month": 0.10
+}

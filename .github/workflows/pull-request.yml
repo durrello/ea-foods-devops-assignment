@@ -1,0 +1,53 @@
+name: pull request
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build-images:
+    name: build images (no push)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --platform linux/amd64 -t orders-api:ci apps/orders-api
+      - run: docker build --platform linux/amd64 -t notify-svc:ci apps/notify-svc
+
+  plan:
+    name: terraform plan (staging and production)
+    needs: checks
+    if: github.event.pull_request.head.repo.full_name == github.repository && vars.AWS_ROLE_ARN_PLAN != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      STAGING_DOMAIN_NAME: ${{ vars.STAGING_DOMAIN_NAME }}
+      STAGING_ROUTE53_ZONE_ID: ${{ vars.STAGING_ROUTE53_ZONE_ID }}
+      STAGING_ALARM_EMAIL: ${{ vars.STAGING_ALARM_EMAIL }}
+      PRODUCTION_DOMAIN_NAME: ${{ vars.PRODUCTION_DOMAIN_NAME }}
+      PRODUCTION_ROUTE53_ZONE_ID: ${{ vars.PRODUCTION_ROUTE53_ZONE_ID }}
+      PRODUCTION_ALARM_EMAIL: ${{ vars.PRODUCTION_ALARM_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_PLAN }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - run: scripts/tf.sh staging plan "pr-${GITHUB_SHA::12}"
+      - run: scripts/tf.sh production plan "pr-${GITHUB_SHA::12}"

@@ -1,0 +1,108 @@
+name: checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: orders-api lint and test
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: orders
+          MYSQL_ROOT_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pci-only-password --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DJANGO_SECRET_KEY: ci-only-secret
+      DJANGO_ALLOWED_HOSTS: testserver
+      DB_NAME: orders
+      DB_USER: root
+      DB_PASSWORD: ci-only-password
+      DB_HOST: 127.0.0.1
+    defaults:
+      run:
+        working-directory: apps/orders-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/orders-api/requirements-dev.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends pkg-config default-libmysqlclient-dev
+        working-directory: .
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python manage.py test --noinput
+
+  node:
+    name: notify-svc test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/notify-svc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/notify-svc/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  terraform:
+    name: terraform fmt and validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive infra
+      - run: terraform init -backend=false -input=false && terraform validate
+        working-directory: infra
+      - run: terraform init -backend=false -input=false && terraform validate
+        working-directory: infra/bootstrap
+
+  security:
+    name: trivy config scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: >-
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:latest
+          config --severity HIGH,CRITICAL --exit-code 1 --ignorefile .trivyignore
+          --skip-dirs "**/.terraform" --skip-dirs "**/node_modules" .
+
+  hooks:
+    name: pre-commit hooks and secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - run: pip install pre-commit==4.6.0
+      - run: pre-commit run --all-files --show-diff-on-failure
+      - name: gitleaks over the full git history
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 git /repo --redact --verbose

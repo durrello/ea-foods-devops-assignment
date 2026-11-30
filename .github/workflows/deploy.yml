@@ -1,0 +1,111 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build-and-push:
+    name: build and push images to ECR
+    needs: checks
+    if: vars.AWS_ROLE_ARN_DEPLOY != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: echo "tag=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOY }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - name: log in to ECR
+        run: aws ecr get-login-password | docker login --username AWS --password-stdin "${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION || 'eu-west-1' }}.amazonaws.com"
+      - name: build and push
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          REGISTRY: ${{ vars.AWS_ACCOUNT_ID }}.dkr.ecr.${{ vars.AWS_REGION || 'eu-west-1' }}.amazonaws.com
+        run: |
+          for svc in orders-api notify-svc; do
+            if aws ecr describe-images --repository-name "eafoods/${svc}" --image-ids "imageTag=${TAG}" >/dev/null 2>&1; then
+              echo "${svc}:${TAG} already exists, skipping push"
+            else
+              docker build --platform linux/amd64 -t "${REGISTRY}/eafoods/${svc}:${TAG}" "apps/${svc}"
+              docker push "${REGISTRY}/eafoods/${svc}:${TAG}"
+            fi
+          done
+
+  deploy-staging:
+    name: deploy to staging
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      STAGING_DOMAIN_NAME: ${{ vars.STAGING_DOMAIN_NAME }}
+      STAGING_ROUTE53_ZONE_ID: ${{ vars.STAGING_ROUTE53_ZONE_ID }}
+      STAGING_ALARM_EMAIL: ${{ vars.STAGING_ALARM_EMAIL }}
+      TAG: ${{ needs.build-and-push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOY }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - run: scripts/tf.sh staging apply "$TAG"
+      - run: scripts/run-migrations.sh staging
+      - run: scripts/smoke-test.sh "https://${STAGING_DOMAIN_NAME}"
+
+  deploy-production:
+    name: deploy to production
+    needs: [build-and-push, deploy-staging]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      PRODUCTION_DOMAIN_NAME: ${{ vars.PRODUCTION_DOMAIN_NAME }}
+      PRODUCTION_ROUTE53_ZONE_ID: ${{ vars.PRODUCTION_ROUTE53_ZONE_ID }}
+      PRODUCTION_ALARM_EMAIL: ${{ vars.PRODUCTION_ALARM_EMAIL }}
+      TAG: ${{ needs.build-and-push.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOY }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - run: scripts/tf.sh production apply "$TAG"
+      - run: scripts/run-migrations.sh production
+      - run: scripts/smoke-test.sh "https://${PRODUCTION_DOMAIN_NAME}"

@@ -1,0 +1,56 @@
+name: rollback
+run-name: rollback ${{ inputs.environment }} to ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to roll back
+        type: choice
+        options: [staging, production]
+        required: true
+      tag:
+        description: Previous image tag (12 character commit SHA)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    name: roll back ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      STAGING_DOMAIN_NAME: ${{ vars.STAGING_DOMAIN_NAME }}
+      STAGING_ROUTE53_ZONE_ID: ${{ vars.STAGING_ROUTE53_ZONE_ID }}
+      STAGING_ALARM_EMAIL: ${{ vars.STAGING_ALARM_EMAIL }}
+      PRODUCTION_DOMAIN_NAME: ${{ vars.PRODUCTION_DOMAIN_NAME }}
+      PRODUCTION_ROUTE53_ZONE_ID: ${{ vars.PRODUCTION_ROUTE53_ZONE_ID }}
+      PRODUCTION_ALARM_EMAIL: ${{ vars.PRODUCTION_ALARM_EMAIL }}
+      ENVIRONMENT: ${{ inputs.environment }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN_DEPLOY }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - run: scripts/tf.sh "$ENVIRONMENT" apply "$TAG"
+      - name: smoke test
+        run: |
+          host_var="$(echo "$ENVIRONMENT" | tr '[:lower:]' '[:upper:]')_DOMAIN_NAME"
+          scripts/smoke-test.sh "https://${!host_var}"
