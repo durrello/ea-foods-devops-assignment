@@ -1,0 +1,17 @@
+.env
+*.tfstate
+*.tfstate.*
+*.tfvars
+!infra/envs/*.tfvars
+.terraform/
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+
+node_modules/
+__pycache__/
+*.pyc
+.ruff_cache/
+.venv/
+.DS_Store

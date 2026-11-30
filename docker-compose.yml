@@ -1,0 +1,46 @@
+name: ea-orders
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?run make env first}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?run make env first}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./scripts/mysql-init.sql:/docker-entrypoint-initdb.d/01-test-grant.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  orders-api:
+    build: ./apps/orders-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?run make env first}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_HOST: mysql
+      DB_NAME: ${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py seed_orders &&
+             exec gunicorn orders_api.wsgi:application --bind 0.0.0.0:8000 --no-control-socket --access-logfile - --error-logfile -"
+    ports:
+      - "${ORDERS_API_PORT:-8000}:8000"
+
+  notify-svc:
+    build: ./apps/notify-svc
+    ports:
+      - "${NOTIFY_SVC_PORT:-3000}:3000"
+
+volumes:
+  mysql-data:
