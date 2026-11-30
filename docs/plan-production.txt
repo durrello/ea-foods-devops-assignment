@@ -1,0 +1,3053 @@
+module.notify_svc.data.aws_iam_policy_document.ecs_assume: Reading...
+data.aws_iam_policy_document.migrate_assume: Reading...
+data.aws_iam_policy_document.alarm_topic_key: Reading...
+data.aws_iam_policy_document.migrate_assume: Read complete after 0s [id=1077804475]
+module.notify_svc.data.aws_iam_policy_document.ecs_assume: Read complete after 0s [id=1077804475]
+data.aws_iam_policy_document.alarm_topic_key: Read complete after 0s [id=3889408928]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.events_to_p4 will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "events_to_p4" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "sns:Publish",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "AllowEventBridgePublish"
+
+          + principals {
+              + identifiers = [
+                  + "events.amazonaws.com",
+                ]
+              + type        = "Service"
+            }
+        }
+    }
+
+  # data.aws_iam_policy_document.migrate_execution will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "migrate_execution" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "ecr:GetAuthorizationToken",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "EcrAuthToken"
+        }
+      + statement {
+          + actions   = [
+              + "ecr:BatchCheckLayerAvailability",
+              + "ecr:BatchGetImage",
+              + "ecr:GetDownloadUrlForLayer",
+            ]
+          + resources = [
+              + "arn:aws:ecr:eu-west-1:123456789012:repository/eafoods/orders-api",
+            ]
+          + sid       = "EcrPull"
+        }
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + "arn:aws:logs:eu-west-1:123456789012:log-group:/ecs/eafoods-production-orders-api:*",
+            ]
+          + sid       = "WriteLogs"
+        }
+      + statement {
+          + actions   = [
+              + "secretsmanager:GetSecretValue",
+            ]
+          + resources = (known after apply)
+          + sid       = "ReadAdminAndAppSecrets"
+        }
+    }
+
+  # aws_acm_certificate.main will be created
+  + resource "aws_acm_certificate" "main" {
+      + arn                       = (known after apply)
+      + domain_name               = "offline-plan-host"
+      + domain_validation_options = [
+          + {
+              + domain_name           = "offline-plan-host"
+              + resource_record_name  = (known after apply)
+              + resource_record_type  = (known after apply)
+              + resource_record_value = (known after apply)
+            },
+        ]
+      + id                        = (known after apply)
+      + key_algorithm             = (known after apply)
+      + not_after                 = (known after apply)
+      + not_before                = (known after apply)
+      + pending_renewal           = (known after apply)
+      + private_key_wo            = (write-only attribute)
+      + region                    = "eu-west-1"
+      + renewal_eligibility       = (known after apply)
+      + renewal_summary           = (known after apply)
+      + status                    = (known after apply)
+      + subject_alternative_names = [
+          + "offline-plan-host",
+        ]
+      + tags_all                  = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + type                      = (known after apply)
+      + validation_emails         = (known after apply)
+      + validation_method         = "DNS"
+
+      + options (known after apply)
+    }
+
+  # aws_acm_certificate_validation.main will be created
+  + resource "aws_acm_certificate_validation" "main" {
+      + certificate_arn         = (known after apply)
+      + id                      = (known after apply)
+      + region                  = "eu-west-1"
+      + validation_record_fqdns = (known after apply)
+    }
+
+  # aws_cloudwatch_dashboard.main will be created
+  + resource "aws_cloudwatch_dashboard" "main" {
+      + dashboard_arn  = (known after apply)
+      + dashboard_body = (known after apply)
+      + dashboard_name = "eafoods-production"
+      + id             = (known after apply)
+      + region         = "eu-west-1"
+    }
+
+  # aws_cloudwatch_event_rule.ecs_deployments will be created
+  + resource "aws_cloudwatch_event_rule" "ecs_deployments" {
+      + arn            = (known after apply)
+      + description    = "ECS deployment state changes for eafoods-production"
+      + event_bus_name = "default"
+      + event_pattern  = jsonencode(
+            {
+              + detail-type = [
+                  + "ECS Deployment State Change",
+                ]
+              + resources   = [
+                  + {
+                      + prefix = "arn:aws:ecs:eu-west-1:123456789012:service/eafoods-production/"
+                    },
+                ]
+              + source      = [
+                  + "aws.ecs",
+                ]
+            }
+        )
+      + force_destroy  = false
+      + id             = (known after apply)
+      + name           = "eafoods-production-ecs-deployments"
+      + name_prefix    = (known after apply)
+      + region         = "eu-west-1"
+      + tags_all       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_cloudwatch_event_target.ecs_deployments will be created
+  + resource "aws_cloudwatch_event_target" "ecs_deployments" {
+      + arn            = (known after apply)
+      + event_bus_name = "default"
+      + force_destroy  = false
+      + id             = (known after apply)
+      + region         = "eu-west-1"
+      + rule           = "eafoods-production-ecs-deployments"
+      + target_id      = (known after apply)
+
+      + input_transformer {
+          + input_paths    = {
+              + "event"    = "$.detail.eventName"
+              + "resource" = "$.resources[0]"
+              + "time"     = "$.time"
+            }
+          + input_template = "\"<event> for <resource> at <time>\""
+        }
+    }
+
+  # aws_cloudwatch_log_group.rds["error"] will be created
+  + resource "aws_cloudwatch_log_group" "rds" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/aws/rds/instance/eafoods-production/error"
+      + name_prefix                 = (known after apply)
+      + region                      = "eu-west-1"
+      + retention_in_days           = 90
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_cloudwatch_log_group.rds["slowquery"] will be created
+  + resource "aws_cloudwatch_log_group" "rds" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/aws/rds/instance/eafoods-production/slowquery"
+      + name_prefix                 = (known after apply)
+      + region                      = "eu-west-1"
+      + retention_in_days           = 90
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_cloudwatch_metric_alarm.db_connections_high will be created
+  + resource "aws_cloudwatch_metric_alarm" "db_connections_high" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P3: more than 80 database connections for 10 minutes"
+      + alarm_name                            = "eafoods-production-db-P3-connections-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "eafoods-production"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + metric_name                           = "DatabaseConnections"
+      + namespace                             = "AWS/RDS"
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + statistic                             = "Average"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.db_cpu will be created
+  + resource "aws_cloudwatch_metric_alarm" "db_cpu" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P3: database CPU above 80% for 10 minutes"
+      + alarm_name                            = "eafoods-production-db-P3-cpu-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "eafoods-production"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUUtilization"
+      + namespace                             = "AWS/RDS"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + statistic                             = "Average"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_metric_alarm.db_storage_low will be created
+  + resource "aws_cloudwatch_metric_alarm" "db_storage_low" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P2: less than 2 GiB of free database storage"
+      + alarm_name                            = "eafoods-production-db-P2-storage-low"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + dimensions                            = {
+          + "DBInstanceIdentifier" = "eafoods-production"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 1
+      + id                                    = (known after apply)
+      + metric_name                           = "FreeStorageSpace"
+      + namespace                             = "AWS/RDS"
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + statistic                             = "Minimum"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 2147483648
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # aws_cloudwatch_query_definition.errors_all will be created
+  + resource "aws_cloudwatch_query_definition" "errors_all" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-orders-api",
+          + "/ecs/eafoods-production-notify-svc",
+        ]
+      + name                = "eafoods-production/errors in both services"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, @log, @message
+            | filter @message like /(?i)error|exception|traceback/
+            | sort @timestamp desc
+            | limit 100
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.notify_recent will be created
+  + resource "aws_cloudwatch_query_definition" "notify_recent" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-notify-svc",
+        ]
+      + name                = "eafoods-production/notify-svc latest requests"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, level, method, path, msg
+            | sort @timestamp desc
+            | limit 50
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.notify_requests_by_path will be created
+  + resource "aws_cloudwatch_query_definition" "notify_requests_by_path" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-notify-svc",
+        ]
+      + name                = "eafoods-production/notify-svc requests by path"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, method, path
+            | filter msg = "request received"
+            | stats count() as requests by path, bin(5m)
+            | sort bin(5m) desc
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.orders_failed_requests will be created
+  + resource "aws_cloudwatch_query_definition" "orders_failed_requests" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-orders-api",
+        ]
+      + name                = "eafoods-production/orders-api 4xx and 5xx requests"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            parse @message /"(?<method>[A-Z]+) (?<path>\S+) HTTP\/[0-9.]+" (?<status>[0-9]{3})/
+            | filter status >= 400
+            | fields @timestamp, method, path, status
+            | sort @timestamp desc
+            | limit 100
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.orders_python_errors will be created
+  + resource "aws_cloudwatch_query_definition" "orders_python_errors" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-orders-api",
+        ]
+      + name                = "eafoods-production/orders-api python tracebacks"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, @logStream, @message
+            | filter @message like /Traceback|Error|CRITICAL/
+            | sort @timestamp desc
+            | limit 50
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.orders_status_codes will be created
+  + resource "aws_cloudwatch_query_definition" "orders_status_codes" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-orders-api",
+        ]
+      + name                = "eafoods-production/orders-api responses by status over time"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            parse @message /"(?<method>[A-Z]+) (?<path>\S+) HTTP\/[0-9.]+" (?<status>[0-9]{3})/
+            | filter ispresent(status)
+            | stats count() as requests by status, bin(5m)
+            | sort bin(5m) desc
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.rds_errors will be created
+  + resource "aws_cloudwatch_query_definition" "rds_errors" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/aws/rds/instance/eafoods-production/error",
+        ]
+      + name                = "eafoods-production/database errors"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, @message
+            | sort @timestamp desc
+            | limit 50
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.rds_slow_queries will be created
+  + resource "aws_cloudwatch_query_definition" "rds_slow_queries" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/aws/rds/instance/eafoods-production/slowquery",
+        ]
+      + name                = "eafoods-production/database slow queries"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, @message
+            | sort @timestamp desc
+            | limit 50
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_cloudwatch_query_definition.task_restarts will be created
+  + resource "aws_cloudwatch_query_definition" "task_restarts" {
+      + arn                 = (known after apply)
+      + id                  = (known after apply)
+      + log_group_names     = [
+          + "/ecs/eafoods-production-orders-api",
+          + "/ecs/eafoods-production-notify-svc",
+        ]
+      + name                = "eafoods-production/container starts and shutdowns"
+      + query_definition_id = (known after apply)
+      + query_string        = <<-EOT
+            fields @timestamp, @log, @logStream, @message
+            | filter @message like /Starting gunicorn|Booting worker|listening|shutting down|Shutting down|SIGTERM/
+            | sort @timestamp desc
+            | limit 100
+        EOT
+      + region              = "eu-west-1"
+    }
+
+  # aws_db_instance.main will be created
+  + resource "aws_db_instance" "main" {
+      + address                               = (known after apply)
+      + allocated_storage                     = 50
+      + apply_immediately                     = false
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + backup_retention_period               = 14
+      + backup_target                         = (known after apply)
+      + backup_window                         = "02:00-03:00"
+      + ca_cert_identifier                    = (known after apply)
+      + character_set_name                    = (known after apply)
+      + copy_tags_to_snapshot                 = true
+      + database_insights_mode                = (known after apply)
+      + db_name                               = "orders"
+      + db_subnet_group_name                  = "eafoods-production"
+      + dedicated_log_volume                  = false
+      + delete_automated_backups              = true
+      + deletion_protection                   = true
+      + domain_fqdn                           = (known after apply)
+      + enabled_cloudwatch_logs_exports       = [
+          + "error",
+          + "slowquery",
+        ]
+      + endpoint                              = (known after apply)
+      + engine                                = "mysql"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_version                        = "8.4"
+      + engine_version_actual                 = (known after apply)
+      + final_snapshot_identifier             = "eafoods-production-final"
+      + hosted_zone_id                        = (known after apply)
+      + id                                    = (known after apply)
+      + identifier                            = "eafoods-production"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.t4g.small"
+      + iops                                  = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + latest_restorable_time                = (known after apply)
+      + license_model                         = (known after apply)
+      + listener_endpoint                     = (known after apply)
+      + maintenance_window                    = "sun:03:30-sun:04:30"
+      + manage_master_user_password           = true
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + max_allocated_storage                 = 100
+      + monitoring_interval                   = 0
+      + monitoring_role_arn                   = (known after apply)
+      + multi_az                              = true
+      + multi_tenant                          = (known after apply)
+      + nchar_character_set_name              = (known after apply)
+      + network_type                          = (known after apply)
+      + option_group_name                     = (known after apply)
+      + parameter_group_name                  = "eafoods-production-mysql84"
+      + password_wo                           = (write-only attribute)
+      + performance_insights_enabled          = false
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = (known after apply)
+      + port                                  = (known after apply)
+      + publicly_accessible                   = false
+      + region                                = "eu-west-1"
+      + replica_mode                          = (known after apply)
+      + replicas                              = (known after apply)
+      + resource_id                           = (known after apply)
+      + skip_final_snapshot                   = false
+      + snapshot_identifier                   = (known after apply)
+      + status                                = (known after apply)
+      + storage_encrypted                     = true
+      + storage_throughput                    = (known after apply)
+      + storage_type                          = "gp3"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + timezone                              = (known after apply)
+      + upgrade_rollout_order                 = (known after apply)
+      + username                              = "orders_admin"
+      + vpc_security_group_ids                = (known after apply)
+    }
+
+  # aws_db_parameter_group.main will be created
+  + resource "aws_db_parameter_group" "main" {
+      + arn          = (known after apply)
+      + description  = "Managed by Terraform"
+      + family       = "mysql8.4"
+      + id           = (known after apply)
+      + name         = "eafoods-production-mysql84"
+      + name_prefix  = (known after apply)
+      + region       = "eu-west-1"
+      + skip_destroy = false
+      + tags_all     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "long_query_time"
+          + value        = "2"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "require_secure_transport"
+          + value        = "1"
+        }
+      + parameter {
+          + apply_method = "immediate"
+          + name         = "slow_query_log"
+          + value        = "1"
+        }
+    }
+
+  # aws_db_subnet_group.main will be created
+  + resource "aws_db_subnet_group" "main" {
+      + arn                     = (known after apply)
+      + description             = "Managed by Terraform"
+      + id                      = (known after apply)
+      + name                    = "eafoods-production"
+      + name_prefix             = (known after apply)
+      + region                  = "eu-west-1"
+      + subnet_ids              = (known after apply)
+      + supported_network_types = (known after apply)
+      + tags_all                = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # aws_default_security_group.default will be created
+  + resource "aws_default_security_group" "default" {
+      + arn                    = (known after apply)
+      + description            = (known after apply)
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = (known after apply)
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "eu-west-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_ecs_cluster.main will be created
+  + resource "aws_ecs_cluster" "main" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "eafoods-production"
+      + region   = "eu-west-1"
+      + tags_all = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+
+      + setting {
+          + name  = "containerInsights"
+          + value = "disabled"
+        }
+    }
+
+  # aws_ecs_task_definition.orders_api_migrate will be created
+  + resource "aws_ecs_task_definition" "orders_api_migrate" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = (known after apply)
+      + cpu                      = "256"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + family                   = "eafoods-production-orders-api-migrate"
+      + id                       = (known after apply)
+      + memory                   = "512"
+      + network_mode             = "awsvpc"
+      + region                   = "eu-west-1"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = true
+      + tags_all                 = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + track_latest             = false
+
+      + runtime_platform {
+          + cpu_architecture        = "X86_64"
+          + operating_system_family = "LINUX"
+        }
+    }
+
+  # aws_eip.nat[0] will be created
+  + resource "aws_eip" "nat" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + region               = "eu-west-1"
+      + tags                 = {
+          + "Name" = "eafoods-production-nat-0"
+        }
+      + tags_all             = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-nat-0"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_eip.nat[1] will be created
+  + resource "aws_eip" "nat" {
+      + allocation_id        = (known after apply)
+      + arn                  = (known after apply)
+      + association_id       = (known after apply)
+      + carrier_ip           = (known after apply)
+      + customer_owned_ip    = (known after apply)
+      + domain               = "vpc"
+      + id                   = (known after apply)
+      + instance             = (known after apply)
+      + ipam_pool_id         = (known after apply)
+      + network_border_group = (known after apply)
+      + network_interface    = (known after apply)
+      + private_dns          = (known after apply)
+      + private_ip           = (known after apply)
+      + ptr_record           = (known after apply)
+      + public_dns           = (known after apply)
+      + public_ip            = (known after apply)
+      + public_ipv4_pool     = (known after apply)
+      + region               = "eu-west-1"
+      + tags                 = {
+          + "Name" = "eafoods-production-nat-1"
+        }
+      + tags_all             = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-nat-1"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_iam_role.migrate_execution will be created
+  + resource "aws_iam_role" "migrate_execution" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "eafoods-production-orders-api-migrate-exec"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + permissions_boundary  = "arn:aws:iam::123456789012:policy/eafoods-workload-boundary"
+      + tags_all              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.migrate_execution will be created
+  + resource "aws_iam_role_policy" "migrate_execution" {
+      + id          = (known after apply)
+      + name        = "least-privilege"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # aws_internet_gateway.main will be created
+  + resource "aws_internet_gateway" "main" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + owner_id = (known after apply)
+      + region   = "eu-west-1"
+      + tags     = {
+          + "Name" = "eafoods-production"
+        }
+      + tags_all = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id   = (known after apply)
+    }
+
+  # aws_kms_key.alarms will be created
+  + resource "aws_kms_key" "alarms" {
+      + arn                                = (known after apply)
+      + bypass_policy_lockout_safety_check = false
+      + customer_master_key_spec           = "SYMMETRIC_DEFAULT"
+      + description                        = "eafoods-production alarm topics"
+      + enable_key_rotation                = true
+      + id                                 = (known after apply)
+      + is_enabled                         = true
+      + key_id                             = (known after apply)
+      + key_usage                          = "ENCRYPT_DECRYPT"
+      + multi_region                       = (known after apply)
+      + policy                             = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "kms:*"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = "arn:aws:iam::123456789012:root"
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AccountAdmin"
+                    },
+                  + {
+                      + Action    = [
+                          + "kms:GenerateDataKey*",
+                          + "kms:Decrypt",
+                        ]
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = [
+                              + "events.amazonaws.com",
+                              + "cloudwatch.amazonaws.com",
+                            ]
+                        }
+                      + Resource  = "*"
+                      + Sid       = "AllowAlarmsAndEvents"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + region                             = "eu-west-1"
+      + rotation_period_in_days            = (known after apply)
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_lb.main will be created
+  + resource "aws_lb" "main" {
+      + arn                                                          = (known after apply)
+      + arn_suffix                                                   = (known after apply)
+      + client_keep_alive                                            = 3600
+      + desync_mitigation_mode                                       = "defensive"
+      + dns_name                                                     = (known after apply)
+      + drop_invalid_header_fields                                   = true
+      + enable_deletion_protection                                   = true
+      + enable_http2                                                 = true
+      + enable_prefix_for_ipv6_source_nat                            = (known after apply)
+      + enable_tls_version_and_cipher_suite_headers                  = false
+      + enable_waf_fail_open                                         = false
+      + enable_xff_client_port                                       = false
+      + enable_zonal_shift                                           = false
+      + enforce_security_group_inbound_rules_on_private_link_traffic = (known after apply)
+      + id                                                           = (known after apply)
+      + idle_timeout                                                 = 60
+      + internal                                                     = (known after apply)
+      + ip_address_type                                              = (known after apply)
+      + load_balancer_type                                           = "application"
+      + name                                                         = "eafoods-production"
+      + name_prefix                                                  = (known after apply)
+      + preserve_host_header                                         = false
+      + region                                                       = "eu-west-1"
+      + secondary_ips_auto_assigned_per_subnet                       = (known after apply)
+      + security_groups                                              = (known after apply)
+      + subnets                                                      = (known after apply)
+      + tags_all                                                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                                                       = (known after apply)
+      + xff_header_processing_mode                                   = "append"
+      + zone_id                                                      = (known after apply)
+
+      + subnet_mapping (known after apply)
+    }
+
+  # aws_lb_listener.http will be created
+  + resource "aws_lb_listener" "http" {
+      + arn                                                                   = (known after apply)
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 80
+      + protocol                                                              = "HTTP"
+      + region                                                                = "eu-west-1"
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = (known after apply)
+      + tags_all                                                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order = (known after apply)
+          + type  = "redirect"
+
+          + redirect {
+              + host        = "#{host}"
+              + path        = "/#{path}"
+              + port        = "443"
+              + protocol    = "HTTPS"
+              + query       = "#{query}"
+              + status_code = "HTTP_301"
+            }
+        }
+
+      + mutual_authentication (known after apply)
+    }
+
+  # aws_lb_listener.https will be created
+  + resource "aws_lb_listener" "https" {
+      + arn                                                                   = (known after apply)
+      + certificate_arn                                                       = (known after apply)
+      + id                                                                    = (known after apply)
+      + load_balancer_arn                                                     = (known after apply)
+      + port                                                                  = 443
+      + protocol                                                              = "HTTPS"
+      + region                                                                = "eu-west-1"
+      + routing_http_request_x_amzn_mtls_clientcert_header_name               = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_issuer_header_name        = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_leaf_header_name          = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_serial_number_header_name = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_subject_header_name       = (known after apply)
+      + routing_http_request_x_amzn_mtls_clientcert_validity_header_name      = (known after apply)
+      + routing_http_request_x_amzn_tls_cipher_suite_header_name              = (known after apply)
+      + routing_http_request_x_amzn_tls_version_header_name                   = (known after apply)
+      + routing_http_response_access_control_allow_credentials_header_value   = (known after apply)
+      + routing_http_response_access_control_allow_headers_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_methods_header_value       = (known after apply)
+      + routing_http_response_access_control_allow_origin_header_value        = (known after apply)
+      + routing_http_response_access_control_expose_headers_header_value      = (known after apply)
+      + routing_http_response_access_control_max_age_header_value             = (known after apply)
+      + routing_http_response_content_security_policy_header_value            = (known after apply)
+      + routing_http_response_server_enabled                                  = (known after apply)
+      + routing_http_response_strict_transport_security_header_value          = (known after apply)
+      + routing_http_response_x_content_type_options_header_value             = (known after apply)
+      + routing_http_response_x_frame_options_header_value                    = (known after apply)
+      + ssl_policy                                                            = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+      + tags_all                                                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + tcp_idle_timeout_seconds                                              = (known after apply)
+
+      + default_action {
+          + order = (known after apply)
+          + type  = "fixed-response"
+
+          + fixed_response {
+              + content_type = "text/plain"
+              + message_body = "not found"
+              + status_code  = "404"
+            }
+        }
+
+      + mutual_authentication (known after apply)
+    }
+
+  # aws_nat_gateway.main[0] will be created
+  + resource "aws_nat_gateway" "main" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + auto_provision_zones               = (known after apply)
+      + auto_scaling_ips                   = (known after apply)
+      + availability_mode                  = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + region                             = "eu-west-1"
+      + regional_nat_gateway_address       = (known after apply)
+      + regional_nat_gateway_auto_mode     = (known after apply)
+      + route_table_id                     = (known after apply)
+      + secondary_allocation_ids           = (known after apply)
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Name" = "eafoods-production-0"
+        }
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-0"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                             = (known after apply)
+    }
+
+  # aws_nat_gateway.main[1] will be created
+  + resource "aws_nat_gateway" "main" {
+      + allocation_id                      = (known after apply)
+      + association_id                     = (known after apply)
+      + auto_provision_zones               = (known after apply)
+      + auto_scaling_ips                   = (known after apply)
+      + availability_mode                  = (known after apply)
+      + connectivity_type                  = "public"
+      + id                                 = (known after apply)
+      + network_interface_id               = (known after apply)
+      + private_ip                         = (known after apply)
+      + public_ip                          = (known after apply)
+      + region                             = "eu-west-1"
+      + regional_nat_gateway_address       = (known after apply)
+      + regional_nat_gateway_auto_mode     = (known after apply)
+      + route_table_id                     = (known after apply)
+      + secondary_allocation_ids           = (known after apply)
+      + secondary_private_ip_address_count = (known after apply)
+      + secondary_private_ip_addresses     = (known after apply)
+      + subnet_id                          = (known after apply)
+      + tags                               = {
+          + "Name" = "eafoods-production-1"
+        }
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-1"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                             = (known after apply)
+    }
+
+  # aws_route.private_nat[0] will be created
+  + resource "aws_route" "private_nat" {
+      + destination_cidr_block = "0.0.0.0/0"
+      + id                     = (known after apply)
+      + igw_firewall           = (known after apply)
+      + instance_id            = (known after apply)
+      + instance_owner_id      = (known after apply)
+      + nat_gateway_id         = (known after apply)
+      + network_interface_id   = (known after apply)
+      + origin                 = (known after apply)
+      + region                 = "eu-west-1"
+      + route_table_id         = (known after apply)
+      + state                  = (known after apply)
+    }
+
+  # aws_route.private_nat[1] will be created
+  + resource "aws_route" "private_nat" {
+      + destination_cidr_block = "0.0.0.0/0"
+      + id                     = (known after apply)
+      + igw_firewall           = (known after apply)
+      + instance_id            = (known after apply)
+      + instance_owner_id      = (known after apply)
+      + nat_gateway_id         = (known after apply)
+      + network_interface_id   = (known after apply)
+      + origin                 = (known after apply)
+      + region                 = "eu-west-1"
+      + route_table_id         = (known after apply)
+      + state                  = (known after apply)
+    }
+
+  # aws_route.public_internet will be created
+  + resource "aws_route" "public_internet" {
+      + destination_cidr_block = "0.0.0.0/0"
+      + gateway_id             = (known after apply)
+      + id                     = (known after apply)
+      + igw_firewall           = (known after apply)
+      + instance_id            = (known after apply)
+      + instance_owner_id      = (known after apply)
+      + network_interface_id   = (known after apply)
+      + origin                 = (known after apply)
+      + region                 = "eu-west-1"
+      + route_table_id         = (known after apply)
+      + state                  = (known after apply)
+    }
+
+  # aws_route53_record.alb will be created
+  + resource "aws_route53_record" "alb" {
+      + allow_overwrite = (known after apply)
+      + fqdn            = (known after apply)
+      + id              = (known after apply)
+      + name            = "offline-plan-host"
+      + type            = "A"
+      + zone_id         = "Z0000000000000000000"
+
+      + alias {
+          + evaluate_target_health = true
+          + name                   = (known after apply)
+          + zone_id                = (known after apply)
+        }
+    }
+
+  # aws_route53_record.cert_validation will be created
+  + resource "aws_route53_record" "cert_validation" {
+      + allow_overwrite = true
+      + fqdn            = (known after apply)
+      + id              = (known after apply)
+      + name            = (known after apply)
+      + records         = (known after apply)
+      + ttl             = 60
+      + type            = (known after apply)
+      + zone_id         = "Z0000000000000000000"
+    }
+
+  # aws_route_table.private[0] will be created
+  + resource "aws_route_table" "private" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "eu-west-1"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "eafoods-production-private-eu-west-1a"
+        }
+      + tags_all         = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-private-eu-west-1a"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table.private[1] will be created
+  + resource "aws_route_table" "private" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "eu-west-1"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "eafoods-production-private-eu-west-1b"
+        }
+      + tags_all         = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-private-eu-west-1b"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table.public will be created
+  + resource "aws_route_table" "public" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "eu-west-1"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "eafoods-production-public"
+        }
+      + tags_all         = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-public"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id           = (known after apply)
+    }
+
+  # aws_route_table_association.private[0] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + region         = "eu-west-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.private[1] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + region         = "eu-west-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.public[0] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "eu-west-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_route_table_association.public[1] will be created
+  + resource "aws_route_table_association" "public" {
+      + id             = (known after apply)
+      + region         = "eu-west-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # aws_secretsmanager_secret.app_db will be created
+  + resource "aws_secretsmanager_secret" "app_db" {
+      + arn                            = (known after apply)
+      + description                    = "Least-privilege database user for orders-api, rotated by Secrets Manager"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "eafoods-production/orders-api/db-app"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 30
+      + region                         = "eu-west-1"
+      + tags_all                       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_secretsmanager_secret.django will be created
+  + resource "aws_secretsmanager_secret" "django" {
+      + arn                            = (known after apply)
+      + description                    = "Django secret key for orders-api"
+      + force_overwrite_replica_secret = false
+      + id                             = (known after apply)
+      + name                           = "eafoods-production/orders-api/django"
+      + name_prefix                    = (known after apply)
+      + policy                         = (known after apply)
+      + recovery_window_in_days        = 30
+      + region                         = "eu-west-1"
+      + tags_all                       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_secretsmanager_secret_rotation.app_db will be created
+  + resource "aws_secretsmanager_secret_rotation" "app_db" {
+      + id                  = (known after apply)
+      + region              = "eu-west-1"
+      + rotate_immediately  = false
+      + rotation_enabled    = (known after apply)
+      + rotation_lambda_arn = (known after apply)
+      + secret_id           = (known after apply)
+
+      + rotation_rules {
+          + automatically_after_days = 30
+        }
+    }
+
+  # aws_secretsmanager_secret_version.app_db will be created
+  + resource "aws_secretsmanager_secret_version" "app_db" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + region               = "eu-west-1"
+      + secret_arn           = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # aws_secretsmanager_secret_version.django will be created
+  + resource "aws_secretsmanager_secret_version" "django" {
+      + arn                  = (known after apply)
+      + has_secret_string_wo = (known after apply)
+      + id                   = (known after apply)
+      + region               = "eu-west-1"
+      + secret_arn           = (known after apply)
+      + secret_id            = (known after apply)
+      + secret_string        = (sensitive value)
+      + secret_string_wo     = (write-only attribute)
+      + version_id           = (known after apply)
+      + version_stages       = (known after apply)
+    }
+
+  # aws_security_group.alb will be created
+  + resource "aws_security_group" "alb" {
+      + arn                    = (known after apply)
+      + description            = "Public load balancer"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "eafoods-production-alb"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "eu-west-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_security_group.db will be created
+  + resource "aws_security_group" "db" {
+      + arn                    = (known after apply)
+      + description            = "MySQL: inbound only from orders-api tasks"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "eafoods-production-db"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "eu-west-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_security_group.rotation will be created
+  + resource "aws_security_group" "rotation" {
+      + arn                    = (known after apply)
+      + description            = "Secrets Manager rotation function for the app database user"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "eafoods-production-db-rotation"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "eu-west-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # aws_serverlessapplicationrepository_cloudformation_stack.rotation will be created
+  + resource "aws_serverlessapplicationrepository_cloudformation_stack" "rotation" {
+      + application_id   = "arn:aws:serverlessrepo:us-east-1:297356227824:applications/SecretsManagerRDSMySQLRotationMultiUser"
+      + capabilities     = [
+          + "CAPABILITY_IAM",
+          + "CAPABILITY_RESOURCE_POLICY",
+        ]
+      + id               = (known after apply)
+      + name             = "eafoods-production-db-rotation"
+      + outputs          = (known after apply)
+      + parameters       = (known after apply)
+      + region           = "eu-west-1"
+      + semantic_version = "1.1.759"
+      + tags_all         = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_sns_topic.alarms["p1"] will be created
+  + resource "aws_sns_topic" "alarms" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + display_name                = "P1"
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = (known after apply)
+      + maximum_message_size        = (known after apply)
+      + name                        = "eafoods-production-p1"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "eu-west-1"
+      + signature_version           = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # aws_sns_topic.alarms["p2"] will be created
+  + resource "aws_sns_topic" "alarms" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + display_name                = "P2"
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = (known after apply)
+      + maximum_message_size        = (known after apply)
+      + name                        = "eafoods-production-p2"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "eu-west-1"
+      + signature_version           = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # aws_sns_topic.alarms["p3"] will be created
+  + resource "aws_sns_topic" "alarms" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + display_name                = "P3"
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = (known after apply)
+      + maximum_message_size        = (known after apply)
+      + name                        = "eafoods-production-p3"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "eu-west-1"
+      + signature_version           = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # aws_sns_topic.alarms["p4"] will be created
+  + resource "aws_sns_topic" "alarms" {
+      + arn                         = (known after apply)
+      + beginning_archive_time      = (known after apply)
+      + content_based_deduplication = false
+      + display_name                = "P4"
+      + fifo_throughput_scope       = (known after apply)
+      + fifo_topic                  = false
+      + id                          = (known after apply)
+      + kms_master_key_id           = (known after apply)
+      + maximum_message_size        = (known after apply)
+      + name                        = "eafoods-production-p4"
+      + name_prefix                 = (known after apply)
+      + owner                       = (known after apply)
+      + policy                      = (known after apply)
+      + region                      = "eu-west-1"
+      + signature_version           = (known after apply)
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + tracing_config              = (known after apply)
+    }
+
+  # aws_sns_topic_policy.p4 will be created
+  + resource "aws_sns_topic_policy" "p4" {
+      + arn    = (known after apply)
+      + id     = (known after apply)
+      + owner  = (known after apply)
+      + policy = (known after apply)
+      + region = "eu-west-1"
+    }
+
+  # aws_subnet.private[0] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "eu-west-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.128.0/20"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "eu-west-1"
+      + tags                                           = {
+          + "Name" = "eafoods-production-private-eu-west-1a"
+        }
+      + tags_all                                       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-private-eu-west-1a"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.private[1] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "eu-west-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.144.0/20"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "eu-west-1"
+      + tags                                           = {
+          + "Name" = "eafoods-production-private-eu-west-1b"
+        }
+      + tags_all                                       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-private-eu-west-1b"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.public[0] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "eu-west-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.0.0/20"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "eu-west-1"
+      + tags                                           = {
+          + "Name" = "eafoods-production-public-eu-west-1a"
+        }
+      + tags_all                                       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-public-eu-west-1a"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_subnet.public[1] will be created
+  + resource "aws_subnet" "public" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "eu-west-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "10.20.16.0/20"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + network_firewall_connectivity_type             = (known after apply)
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "eu-west-1"
+      + tags                                           = {
+          + "Name" = "eafoods-production-public-eu-west-1b"
+        }
+      + tags_all                                       = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-public-eu-west-1b"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                                         = (known after apply)
+    }
+
+  # aws_vpc.main will be created
+  + resource "aws_vpc" "main" {
+      + arn                                  = (known after apply)
+      + cidr_block                           = "10.20.0.0/16"
+      + default_network_acl_id               = (known after apply)
+      + default_route_table_id               = (known after apply)
+      + default_security_group_id            = (known after apply)
+      + dhcp_options_id                      = (known after apply)
+      + enable_dns_hostnames                 = true
+      + enable_dns_support                   = true
+      + enable_network_address_usage_metrics = (known after apply)
+      + id                                   = (known after apply)
+      + instance_tenancy                     = "default"
+      + ipv6_association_id                  = (known after apply)
+      + ipv6_cidr_block                      = (known after apply)
+      + ipv6_cidr_block_network_border_group = (known after apply)
+      + main_route_table_id                  = (known after apply)
+      + network_firewall_association         = (known after apply)
+      + owner_id                             = (known after apply)
+      + region                               = "eu-west-1"
+      + tags                                 = {
+          + "Name" = "eafoods-production"
+        }
+      + tags_all                             = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # aws_vpc_endpoint.s3 will be created
+  + resource "aws_vpc_endpoint" "s3" {
+      + arn                   = (known after apply)
+      + cidr_blocks           = (known after apply)
+      + dns_entry             = (known after apply)
+      + id                    = (known after apply)
+      + ip_address_type       = (known after apply)
+      + network_interface_ids = (known after apply)
+      + owner_id              = (known after apply)
+      + policy                = (known after apply)
+      + prefix_list_id        = (known after apply)
+      + private_dns_enabled   = (known after apply)
+      + region                = "eu-west-1"
+      + requester_managed     = (known after apply)
+      + route_table_ids       = (known after apply)
+      + security_group_ids    = (known after apply)
+      + service_name          = "com.amazonaws.eu-west-1.s3"
+      + service_region        = (known after apply)
+      + state                 = (known after apply)
+      + subnet_ids            = (known after apply)
+      + tags                  = {
+          + "Name" = "eafoods-production-s3"
+        }
+      + tags_all              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Name"        = "eafoods-production-s3"
+          + "Project"     = "eafoods"
+        }
+      + vpc_endpoint_type     = "Gateway"
+      + vpc_id                = (known after apply)
+
+      + dns_options (known after apply)
+
+      + subnet_configuration (known after apply)
+    }
+
+  # aws_vpc_security_group_egress_rule.alb_to_notify will be created
+  + resource "aws_vpc_security_group_egress_rule" "alb_to_notify" {
+      + arn                          = (known after apply)
+      + description                  = "To notify-svc tasks"
+      + from_port                    = 3000
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 3000
+    }
+
+  # aws_vpc_security_group_egress_rule.alb_to_orders will be created
+  + resource "aws_vpc_security_group_egress_rule" "alb_to_orders" {
+      + arn                          = (known after apply)
+      + description                  = "To orders-api tasks"
+      + from_port                    = 8000
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 8000
+    }
+
+  # aws_vpc_security_group_egress_rule.orders_to_db will be created
+  + resource "aws_vpc_security_group_egress_rule" "orders_to_db" {
+      + arn                          = (known after apply)
+      + description                  = "MySQL to the database"
+      + from_port                    = 3306
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 3306
+    }
+
+  # aws_vpc_security_group_egress_rule.rotation_https will be created
+  + resource "aws_vpc_security_group_egress_rule" "rotation_https" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "HTTPS to the Secrets Manager API"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "eu-west-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                = 443
+    }
+
+  # aws_vpc_security_group_egress_rule.rotation_to_db will be created
+  + resource "aws_vpc_security_group_egress_rule" "rotation_to_db" {
+      + arn                          = (known after apply)
+      + description                  = "MySQL to the database"
+      + from_port                    = 3306
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 3306
+    }
+
+  # aws_vpc_security_group_ingress_rule.alb_http will be created
+  + resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "HTTP from the internet, only to redirect to HTTPS"
+      + from_port              = 80
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "eu-west-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                = 80
+    }
+
+  # aws_vpc_security_group_ingress_rule.alb_https will be created
+  + resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "HTTPS from the internet"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "eu-west-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                = 443
+    }
+
+  # aws_vpc_security_group_ingress_rule.db_from_orders will be created
+  + resource "aws_vpc_security_group_ingress_rule" "db_from_orders" {
+      + arn                          = (known after apply)
+      + description                  = "MySQL from orders-api tasks"
+      + from_port                    = 3306
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 3306
+    }
+
+  # aws_vpc_security_group_ingress_rule.db_from_rotation will be created
+  + resource "aws_vpc_security_group_ingress_rule" "db_from_rotation" {
+      + arn                          = (known after apply)
+      + description                  = "MySQL from the rotation function"
+      + from_port                    = 3306
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 3306
+    }
+
+  # random_password.app_db will be created
+  + resource "random_password" "app_db" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 32
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+  # random_password.django_secret_key will be created
+  + resource "random_password" "django_secret_key" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 64
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+  # module.notify_svc.data.aws_iam_policy_document.execution will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "execution" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "ecr:GetAuthorizationToken",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "EcrAuthToken"
+        }
+      + statement {
+          + actions   = [
+              + "ecr:BatchCheckLayerAvailability",
+              + "ecr:BatchGetImage",
+              + "ecr:GetDownloadUrlForLayer",
+            ]
+          + resources = [
+              + "arn:aws:ecr:eu-west-1:123456789012:repository/eafoods/notify-svc",
+            ]
+          + sid       = "EcrPull"
+        }
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "WriteLogs"
+        }
+    }
+
+  # module.notify_svc.aws_appautoscaling_policy.cpu will be created
+  + resource "aws_appautoscaling_policy" "cpu" {
+      + alarm_arns         = (known after apply)
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + name               = "eafoods-production-notify-svc-cpu-target"
+      + policy_type        = "TargetTrackingScaling"
+      + region             = "eu-west-1"
+      + resource_id        = "service/eafoods-production/notify-svc"
+      + scalable_dimension = "ecs:service:DesiredCount"
+      + service_namespace  = "ecs"
+
+      + target_tracking_scaling_policy_configuration {
+          + disable_scale_in   = false
+          + scale_in_cooldown  = 300
+          + scale_out_cooldown = 60
+          + target_value       = 60
+
+          + predefined_metric_specification {
+              + predefined_metric_type = "ECSServiceAverageCPUUtilization"
+            }
+        }
+    }
+
+  # module.notify_svc.aws_appautoscaling_target.this will be created
+  + resource "aws_appautoscaling_target" "this" {
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + max_capacity       = 6
+      + min_capacity       = 2
+      + region             = "eu-west-1"
+      + resource_id        = "service/eafoods-production/notify-svc"
+      + role_arn           = (known after apply)
+      + scalable_dimension = "ecs:service:DesiredCount"
+      + service_namespace  = "ecs"
+      + tags_all           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+
+      + suspended_state (known after apply)
+    }
+
+  # module.notify_svc.aws_cloudwatch_log_group.this will be created
+  + resource "aws_cloudwatch_log_group" "this" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/ecs/eafoods-production-notify-svc"
+      + name_prefix                 = (known after apply)
+      + region                      = "eu-west-1"
+      + retention_in_days           = 90
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # module.notify_svc.aws_cloudwatch_metric_alarm.cpu_high will be created
+  + resource "aws_cloudwatch_metric_alarm" "cpu_high" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P3: average CPU above 80% for 10 minutes even with autoscaling"
+      + alarm_name                            = "eafoods-production-notify-svc-P3-cpu-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "ClusterName" = "eafoods-production"
+          + "ServiceName" = "notify-svc"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUUtilization"
+      + namespace                             = "AWS/ECS"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + statistic                             = "Average"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.notify_svc.aws_cloudwatch_metric_alarm.http_5xx_rate will be created
+  + resource "aws_cloudwatch_metric_alarm" "http_5xx_rate" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P1: more than 5% of requests returned 5xx from the targets for 10 minutes"
+      + alarm_name                            = "eafoods-production-notify-svc-P1-5xx-rate"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 2
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + ok_actions                            = (known after apply)
+      + region                                = "eu-west-1"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 5
+      + treat_missing_data                    = "notBreaching"
+
+      + metric_query {
+          + id          = "errors"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "HTTPCode_Target_5XX_Count"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 300
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "requests"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "RequestCount"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 300
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + expression  = "IF(requests >= 20, 100 * errors / requests, 0)"
+          + id          = "rate"
+          + label       = "5xx percent"
+          + return_data = true
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.notify_svc.aws_cloudwatch_metric_alarm.latency_high will be created
+  + resource "aws_cloudwatch_metric_alarm" "latency_high" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P3: p95 response time above 1 second for 10 minutes"
+      + alarm_name                            = "eafoods-production-notify-svc-P3-latency-p95-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + extended_statistic                    = "p95"
+      + id                                    = (known after apply)
+      + metric_name                           = "TargetResponseTime"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.notify_svc.aws_cloudwatch_metric_alarm.no_healthy_targets will be created
+  + resource "aws_cloudwatch_metric_alarm" "no_healthy_targets" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P1: no healthy targets behind the load balancer, the service is down"
+      + alarm_name                            = "eafoods-production-notify-svc-P1-no-healthy-targets"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + metric_name                           = "HealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + region                                = "eu-west-1"
+      + statistic                             = "Minimum"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "breaching"
+    }
+
+  # module.notify_svc.aws_cloudwatch_metric_alarm.unhealthy_targets will be created
+  + resource "aws_cloudwatch_metric_alarm" "unhealthy_targets" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P2: at least one target has failed load balancer health checks for 3 minutes"
+      + alarm_name                            = "eafoods-production-notify-svc-P2-unhealthy-targets"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + metric_name                           = "UnHealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + region                                = "eu-west-1"
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 0
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.notify_svc.aws_ecs_service.this will be created
+  + resource "aws_ecs_service" "this" {
+      + arn                                = (known after apply)
+      + availability_zone_rebalancing      = (known after apply)
+      + cluster                            = (known after apply)
+      + deployment_maximum_percent         = 200
+      + deployment_minimum_healthy_percent = 100
+      + desired_count                      = 2
+      + enable_ecs_managed_tags            = false
+      + enable_execute_command             = false
+      + health_check_grace_period_seconds  = 60
+      + iam_role                           = (known after apply)
+      + id                                 = (known after apply)
+      + launch_type                        = "FARGATE"
+      + name                               = "notify-svc"
+      + platform_version                   = (known after apply)
+      + region                             = "eu-west-1"
+      + scheduling_strategy                = "REPLICA"
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + task_definition                    = (known after apply)
+      + triggers                           = (known after apply)
+      + wait_for_steady_state              = true
+
+      + deployment_circuit_breaker {
+          + enable   = true
+          + rollback = true
+        }
+
+      + deployment_configuration (known after apply)
+
+      + load_balancer {
+          + container_name   = "notify-svc"
+          + container_port   = 3000
+          + target_group_arn = (known after apply)
+            # (1 unchanged attribute hidden)
+        }
+
+      + network_configuration {
+          + assign_public_ip = false
+          + security_groups  = (known after apply)
+          + subnets          = (known after apply)
+        }
+    }
+
+  # module.notify_svc.aws_ecs_task_definition.this will be created
+  + resource "aws_ecs_task_definition" "this" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = jsonencode(
+            [
+              + {
+                  + environment            = []
+                  + essential              = true
+                  + image                  = "123456789012.dkr.ecr.eu-west-1.amazonaws.com/eafoods/notify-svc:example"
+                  + linuxParameters        = {
+                      + initProcessEnabled = true
+                    }
+                  + logConfiguration       = {
+                      + logDriver = "awslogs"
+                      + options   = {
+                          + awslogs-group         = "/ecs/eafoods-production-notify-svc"
+                          + awslogs-region        = "eu-west-1"
+                          + awslogs-stream-prefix = "notify-svc"
+                        }
+                    }
+                  + name                   = "notify-svc"
+                  + portMappings           = [
+                      + {
+                          + containerPort = 3000
+                          + protocol      = "tcp"
+                        },
+                    ]
+                  + readonlyRootFilesystem = true
+                  + secrets                = []
+                },
+            ]
+        )
+      + cpu                      = "512"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + family                   = "eafoods-production-notify-svc"
+      + id                       = (known after apply)
+      + memory                   = "1024"
+      + network_mode             = "awsvpc"
+      + region                   = "eu-west-1"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = true
+      + tags_all                 = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + task_role_arn            = (known after apply)
+      + track_latest             = false
+
+      + runtime_platform {
+          + cpu_architecture        = "X86_64"
+          + operating_system_family = "LINUX"
+        }
+    }
+
+  # module.notify_svc.aws_iam_role.execution will be created
+  + resource "aws_iam_role" "execution" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "eafoods-production-notify-svc-exec"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + permissions_boundary  = "arn:aws:iam::123456789012:policy/eafoods-workload-boundary"
+      + tags_all              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.notify_svc.aws_iam_role.task will be created
+  + resource "aws_iam_role" "task" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + Service = "ecs-tasks.amazonaws.com"
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "eafoods-production-notify-svc-task"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + permissions_boundary  = "arn:aws:iam::123456789012:policy/eafoods-workload-boundary"
+      + tags_all              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.notify_svc.aws_iam_role_policy.execution will be created
+  + resource "aws_iam_role_policy" "execution" {
+      + id          = (known after apply)
+      + name        = "least-privilege"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.notify_svc.aws_lb_listener_rule.this will be created
+  + resource "aws_lb_listener_rule" "this" {
+      + arn          = (known after apply)
+      + id           = (known after apply)
+      + listener_arn = (known after apply)
+      + priority     = 20
+      + region       = "eu-west-1"
+      + tags_all     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+
+      + action {
+          + order            = (known after apply)
+          + target_group_arn = (known after apply)
+          + type             = "forward"
+        }
+
+      + condition {
+          + path_pattern {
+              + regex_values = []
+              + values       = [
+                  + "/notify",
+                  + "/notify/*",
+                ]
+            }
+        }
+    }
+
+  # module.notify_svc.aws_lb_target_group.this will be created
+  + resource "aws_lb_target_group" "this" {
+      + arn                                = (known after apply)
+      + arn_suffix                         = (known after apply)
+      + connection_termination             = (known after apply)
+      + deregistration_delay               = "30"
+      + id                                 = (known after apply)
+      + ip_address_type                    = (known after apply)
+      + lambda_multi_value_headers_enabled = false
+      + load_balancer_arns                 = (known after apply)
+      + load_balancing_algorithm_type      = (known after apply)
+      + load_balancing_anomaly_mitigation  = (known after apply)
+      + load_balancing_cross_zone_enabled  = (known after apply)
+      + name                               = "eafoods-production-notify-svc"
+      + name_prefix                        = (known after apply)
+      + port                               = 3000
+      + preserve_client_ip                 = (known after apply)
+      + protocol                           = "HTTP"
+      + protocol_version                   = (known after apply)
+      + proxy_protocol_v2                  = false
+      + region                             = "eu-west-1"
+      + slow_start                         = 0
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + target_type                        = "ip"
+      + vpc_id                             = (known after apply)
+
+      + health_check {
+          + enabled             = true
+          + healthy_threshold   = 2
+          + interval            = 15
+          + matcher             = "200"
+          + path                = "/health"
+          + port                = "traffic-port"
+          + protocol            = "HTTP"
+          + timeout             = 5
+          + unhealthy_threshold = 3
+        }
+
+      + stickiness (known after apply)
+
+      + target_failover (known after apply)
+
+      + target_group_health (known after apply)
+
+      + target_health_state (known after apply)
+    }
+
+  # module.notify_svc.aws_security_group.task will be created
+  + resource "aws_security_group" "task" {
+      + arn                    = (known after apply)
+      + description            = "eafoods-production-notify-svc tasks: inbound only from the ALB"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "eafoods-production-notify-svc-task"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "eu-west-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.notify_svc.aws_vpc_security_group_egress_rule.https_out will be created
+  + resource "aws_vpc_security_group_egress_rule" "https_out" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "HTTPS to AWS APIs and the S3 endpoint"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "eu-west-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                = 443
+    }
+
+  # module.notify_svc.aws_vpc_security_group_ingress_rule.from_alb will be created
+  + resource "aws_vpc_security_group_ingress_rule" "from_alb" {
+      + arn                          = (known after apply)
+      + description                  = "App port from the ALB only"
+      + from_port                    = 3000
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 3000
+    }
+
+  # module.orders_api.data.aws_iam_policy_document.ecs_assume will be read during apply
+  # (depends on a resource or a module with changes pending)
+ <= data "aws_iam_policy_document" "ecs_assume" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions = [
+              + "sts:AssumeRole",
+            ]
+
+          + principals {
+              + identifiers = [
+                  + "ecs-tasks.amazonaws.com",
+                ]
+              + type        = "Service"
+            }
+        }
+    }
+
+  # module.orders_api.data.aws_iam_policy_document.execution will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "execution" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement (known after apply)
+    }
+
+  # module.orders_api.aws_appautoscaling_policy.cpu will be created
+  + resource "aws_appautoscaling_policy" "cpu" {
+      + alarm_arns         = (known after apply)
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + name               = "eafoods-production-orders-api-cpu-target"
+      + policy_type        = "TargetTrackingScaling"
+      + region             = "eu-west-1"
+      + resource_id        = "service/eafoods-production/orders-api"
+      + scalable_dimension = "ecs:service:DesiredCount"
+      + service_namespace  = "ecs"
+
+      + target_tracking_scaling_policy_configuration {
+          + disable_scale_in   = false
+          + scale_in_cooldown  = 300
+          + scale_out_cooldown = 60
+          + target_value       = 60
+
+          + predefined_metric_specification {
+              + predefined_metric_type = "ECSServiceAverageCPUUtilization"
+            }
+        }
+    }
+
+  # module.orders_api.aws_appautoscaling_target.this will be created
+  + resource "aws_appautoscaling_target" "this" {
+      + arn                = (known after apply)
+      + id                 = (known after apply)
+      + max_capacity       = 6
+      + min_capacity       = 2
+      + region             = "eu-west-1"
+      + resource_id        = "service/eafoods-production/orders-api"
+      + role_arn           = (known after apply)
+      + scalable_dimension = "ecs:service:DesiredCount"
+      + service_namespace  = "ecs"
+      + tags_all           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+
+      + suspended_state (known after apply)
+    }
+
+  # module.orders_api.aws_cloudwatch_log_group.this will be created
+  + resource "aws_cloudwatch_log_group" "this" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/ecs/eafoods-production-orders-api"
+      + name_prefix                 = (known after apply)
+      + region                      = "eu-west-1"
+      + retention_in_days           = 90
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+    }
+
+  # module.orders_api.aws_cloudwatch_metric_alarm.cpu_high will be created
+  + resource "aws_cloudwatch_metric_alarm" "cpu_high" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P3: average CPU above 80% for 10 minutes even with autoscaling"
+      + alarm_name                            = "eafoods-production-orders-api-P3-cpu-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = {
+          + "ClusterName" = "eafoods-production"
+          + "ServiceName" = "orders-api"
+        }
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + metric_name                           = "CPUUtilization"
+      + namespace                             = "AWS/ECS"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + statistic                             = "Average"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 80
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.orders_api.aws_cloudwatch_metric_alarm.http_5xx_rate will be created
+  + resource "aws_cloudwatch_metric_alarm" "http_5xx_rate" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P1: more than 5% of requests returned 5xx from the targets for 10 minutes"
+      + alarm_name                            = "eafoods-production-orders-api-P1-5xx-rate"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + datapoints_to_alarm                   = 2
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + ok_actions                            = (known after apply)
+      + region                                = "eu-west-1"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 5
+      + treat_missing_data                    = "notBreaching"
+
+      + metric_query {
+          + id          = "errors"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "HTTPCode_Target_5XX_Count"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 300
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + id          = "requests"
+          + return_data = false
+            # (3 unchanged attributes hidden)
+
+          + metric {
+              + dimensions  = (known after apply)
+              + metric_name = "RequestCount"
+              + namespace   = "AWS/ApplicationELB"
+              + period      = 300
+              + stat        = "Sum"
+                # (1 unchanged attribute hidden)
+            }
+        }
+      + metric_query {
+          + expression  = "IF(requests >= 20, 100 * errors / requests, 0)"
+          + id          = "rate"
+          + label       = "5xx percent"
+          + return_data = true
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.orders_api.aws_cloudwatch_metric_alarm.latency_high will be created
+  + resource "aws_cloudwatch_metric_alarm" "latency_high" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P3: p95 response time above 1 second for 10 minutes"
+      + alarm_name                            = "eafoods-production-orders-api-P3-latency-p95-high"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + extended_statistic                    = "p95"
+      + id                                    = (known after apply)
+      + metric_name                           = "TargetResponseTime"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 300
+      + region                                = "eu-west-1"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.orders_api.aws_cloudwatch_metric_alarm.no_healthy_targets will be created
+  + resource "aws_cloudwatch_metric_alarm" "no_healthy_targets" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P1: no healthy targets behind the load balancer, the service is down"
+      + alarm_name                            = "eafoods-production-orders-api-P1-no-healthy-targets"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "LessThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 2
+      + id                                    = (known after apply)
+      + metric_name                           = "HealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + region                                = "eu-west-1"
+      + statistic                             = "Minimum"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 1
+      + treat_missing_data                    = "breaching"
+    }
+
+  # module.orders_api.aws_cloudwatch_metric_alarm.unhealthy_targets will be created
+  + resource "aws_cloudwatch_metric_alarm" "unhealthy_targets" {
+      + actions_enabled                       = true
+      + alarm_actions                         = (known after apply)
+      + alarm_description                     = "P2: at least one target has failed load balancer health checks for 3 minutes"
+      + alarm_name                            = "eafoods-production-orders-api-P2-unhealthy-targets"
+      + arn                                   = (known after apply)
+      + comparison_operator                   = "GreaterThanThreshold"
+      + dimensions                            = (known after apply)
+      + evaluate_low_sample_count_percentiles = (known after apply)
+      + evaluation_periods                    = 3
+      + id                                    = (known after apply)
+      + metric_name                           = "UnHealthyHostCount"
+      + namespace                             = "AWS/ApplicationELB"
+      + ok_actions                            = (known after apply)
+      + period                                = 60
+      + region                                = "eu-west-1"
+      + statistic                             = "Maximum"
+      + tags_all                              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + threshold                             = 0
+      + treat_missing_data                    = "notBreaching"
+    }
+
+  # module.orders_api.aws_ecs_service.this will be created
+  + resource "aws_ecs_service" "this" {
+      + arn                                = (known after apply)
+      + availability_zone_rebalancing      = (known after apply)
+      + cluster                            = (known after apply)
+      + deployment_maximum_percent         = 200
+      + deployment_minimum_healthy_percent = 100
+      + desired_count                      = 2
+      + enable_ecs_managed_tags            = false
+      + enable_execute_command             = false
+      + health_check_grace_period_seconds  = 60
+      + iam_role                           = (known after apply)
+      + id                                 = (known after apply)
+      + launch_type                        = "FARGATE"
+      + name                               = "orders-api"
+      + platform_version                   = (known after apply)
+      + region                             = "eu-west-1"
+      + scheduling_strategy                = "REPLICA"
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + task_definition                    = (known after apply)
+      + triggers                           = (known after apply)
+      + wait_for_steady_state              = true
+
+      + deployment_circuit_breaker {
+          + enable   = true
+          + rollback = true
+        }
+
+      + deployment_configuration (known after apply)
+
+      + load_balancer {
+          + container_name   = "orders-api"
+          + container_port   = 8000
+          + target_group_arn = (known after apply)
+            # (1 unchanged attribute hidden)
+        }
+
+      + network_configuration {
+          + assign_public_ip = false
+          + security_groups  = (known after apply)
+          + subnets          = (known after apply)
+        }
+    }
+
+  # module.orders_api.aws_ecs_task_definition.this will be created
+  + resource "aws_ecs_task_definition" "this" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = (known after apply)
+      + cpu                      = "512"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = (known after apply)
+      + family                   = "eafoods-production-orders-api"
+      + id                       = (known after apply)
+      + memory                   = "1024"
+      + network_mode             = "awsvpc"
+      + region                   = "eu-west-1"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = true
+      + tags_all                 = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + task_role_arn            = (known after apply)
+      + track_latest             = false
+
+      + runtime_platform {
+          + cpu_architecture        = "X86_64"
+          + operating_system_family = "LINUX"
+        }
+    }
+
+  # module.orders_api.aws_iam_role.execution will be created
+  + resource "aws_iam_role" "execution" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "eafoods-production-orders-api-exec"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + permissions_boundary  = "arn:aws:iam::123456789012:policy/eafoods-workload-boundary"
+      + tags_all              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.orders_api.aws_iam_role.task will be created
+  + resource "aws_iam_role" "task" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = (known after apply)
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "eafoods-production-orders-api-task"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + permissions_boundary  = "arn:aws:iam::123456789012:policy/eafoods-workload-boundary"
+      + tags_all              = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # module.orders_api.aws_iam_role_policy.execution will be created
+  + resource "aws_iam_role_policy" "execution" {
+      + id          = (known after apply)
+      + name        = "least-privilege"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.orders_api.aws_lb_listener_rule.this will be created
+  + resource "aws_lb_listener_rule" "this" {
+      + arn          = (known after apply)
+      + id           = (known after apply)
+      + listener_arn = (known after apply)
+      + priority     = 10
+      + region       = "eu-west-1"
+      + tags_all     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+
+      + action {
+          + order            = (known after apply)
+          + target_group_arn = (known after apply)
+          + type             = "forward"
+        }
+
+      + condition {
+          + path_pattern {
+              + regex_values = []
+              + values       = [
+                  + "/orders",
+                  + "/orders/*",
+                ]
+            }
+        }
+    }
+
+  # module.orders_api.aws_lb_target_group.this will be created
+  + resource "aws_lb_target_group" "this" {
+      + arn                                = (known after apply)
+      + arn_suffix                         = (known after apply)
+      + connection_termination             = (known after apply)
+      + deregistration_delay               = "30"
+      + id                                 = (known after apply)
+      + ip_address_type                    = (known after apply)
+      + lambda_multi_value_headers_enabled = false
+      + load_balancer_arns                 = (known after apply)
+      + load_balancing_algorithm_type      = (known after apply)
+      + load_balancing_anomaly_mitigation  = (known after apply)
+      + load_balancing_cross_zone_enabled  = (known after apply)
+      + name                               = "eafoods-production-orders-api"
+      + name_prefix                        = (known after apply)
+      + port                               = 8000
+      + preserve_client_ip                 = (known after apply)
+      + protocol                           = "HTTP"
+      + protocol_version                   = (known after apply)
+      + proxy_protocol_v2                  = false
+      + region                             = "eu-west-1"
+      + slow_start                         = 0
+      + tags_all                           = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + target_type                        = "ip"
+      + vpc_id                             = (known after apply)
+
+      + health_check {
+          + enabled             = true
+          + healthy_threshold   = 2
+          + interval            = 15
+          + matcher             = "200"
+          + path                = "/health"
+          + port                = "traffic-port"
+          + protocol            = "HTTP"
+          + timeout             = 5
+          + unhealthy_threshold = 3
+        }
+
+      + stickiness (known after apply)
+
+      + target_failover (known after apply)
+
+      + target_group_health (known after apply)
+
+      + target_health_state (known after apply)
+    }
+
+  # module.orders_api.aws_security_group.task will be created
+  + resource "aws_security_group" "task" {
+      + arn                    = (known after apply)
+      + description            = "eafoods-production-orders-api tasks: inbound only from the ALB"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = (known after apply)
+      + name                   = "eafoods-production-orders-api-task"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "eu-west-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + vpc_id                 = (known after apply)
+    }
+
+  # module.orders_api.aws_vpc_security_group_egress_rule.https_out will be created
+  + resource "aws_vpc_security_group_egress_rule" "https_out" {
+      + arn                    = (known after apply)
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "HTTPS to AWS APIs and the S3 endpoint"
+      + from_port              = 443
+      + id                     = (known after apply)
+      + ip_protocol            = "tcp"
+      + region                 = "eu-west-1"
+      + security_group_id      = (known after apply)
+      + security_group_rule_id = (known after apply)
+      + tags_all               = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                = 443
+    }
+
+  # module.orders_api.aws_vpc_security_group_ingress_rule.from_alb will be created
+  + resource "aws_vpc_security_group_ingress_rule" "from_alb" {
+      + arn                          = (known after apply)
+      + description                  = "App port from the ALB only"
+      + from_port                    = 8000
+      + id                           = (known after apply)
+      + ip_protocol                  = "tcp"
+      + referenced_security_group_id = (known after apply)
+      + region                       = "eu-west-1"
+      + security_group_id            = (known after apply)
+      + security_group_rule_id       = (known after apply)
+      + tags_all                     = {
+          + "Environment" = "production"
+          + "ManagedBy"   = "terraform"
+          + "Project"     = "eafoods"
+        }
+      + to_port                      = 8000
+    }
+
+Plan: 115 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + alarm_email                        = ""
+  + alarm_topic_arns                   = {
+      + p1 = (known after apply)
+      + p2 = (known after apply)
+      + p3 = (known after apply)
+      + p4 = (known after apply)
+    }
+  + alb_dns_name                       = (known after apply)
+  + app_db_secret_arn                  = (known after apply)
+  + cluster_name                       = "eafoods-production"
+  + dashboard_name                     = "eafoods-production"
+  + db_identifier                      = "eafoods-production"
+  + domain_name                        = "offline-plan-host"
+  + orders_api_migrate_task_definition = (known after apply)
+  + orders_api_security_group_id       = (known after apply)
+  + orders_api_task_definition         = (known after apply)
+  + private_subnet_ids                 = [
+      + (known after apply),
+      + (known after apply),
+    ]
+  + route53_zone_id                    = "Z0000000000000000000"
+  + url                                = "https://offline-plan-host"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
