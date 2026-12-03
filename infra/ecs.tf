@@ -1,4 +1,5 @@
 resource "aws_ecs_cluster" "main" {
+  #checkov:skip=CKV_AWS_65:Container Insights is a cost trade off
   name = local.prefix
 
   setting {

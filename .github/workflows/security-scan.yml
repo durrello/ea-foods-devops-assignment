@@ -1,0 +1,41 @@
+name: security scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    name: trivy and checkov to code scanning
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: trivy config (SARIF, HIGH and CRITICAL, same bar as the checks gate)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:latest
+          config --severity HIGH,CRITICAL --format sarif --output trivy.sarif --exit-code 0
+          --ignorefile .trivyignore
+          --skip-dirs "**/.terraform" --skip-dirs "**/node_modules" .
+      - name: checkov (SARIF, fails on any unskipped finding)
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src bridgecrew/checkov:latest
+          -d infra --framework terraform --quiet --compact
+          --skip-path infra/.terraform --skip-path infra/bootstrap/.terraform
+          -o cli -o sarif --output-file-path console,checkov.sarif
+      - name: upload trivy results
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-config
+      - name: upload checkov results
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: checkov.sarif
+          category: checkov

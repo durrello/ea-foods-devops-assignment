@@ -18,6 +18,7 @@ resource "aws_vpc_security_group_ingress_rule" "alb_https" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  #checkov:skip=CKV_AWS_260:port 80 only redirects to HTTPS
   security_group_id = aws_security_group.alb.id
   description       = "HTTP from the internet, only to redirect to HTTPS"
   cidr_ipv4         = "0.0.0.0/0"
@@ -45,6 +46,9 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_notify" {
 }
 
 resource "aws_lb" "main" {
+  #checkov:skip=CKV_AWS_91:access logs are a cost trade off, see README Checkov findings
+  #checkov:skip=CKV_AWS_150:deletion protection off so staging can be torn down; the database holds the data
+  #checkov:skip=CKV2_AWS_28:WAF is a cost trade off, first item for production
   name                       = local.prefix
   load_balancer_type         = "application"
   subnets                    = aws_subnet.public[*].id

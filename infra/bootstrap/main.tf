@@ -37,6 +37,9 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "state" {
+  #checkov:skip=CKV_AWS_18:versioned and encrypted; access logging left for later
+  #checkov:skip=CKV_AWS_144:versioned and encrypted; cross region replication left for later
+  #checkov:skip=CKV2_AWS_62:event notifications left for later
   bucket = var.state_bucket_name != "" ? var.state_bucket_name : "${var.project}-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 
@@ -108,6 +111,7 @@ resource "aws_s3_bucket_policy" "state" {
 }
 
 resource "aws_ecr_repository" "service" {
+  #checkov:skip=CKV_AWS_136:encrypted with the AWS managed key; customer managed key is a cost trade off
   for_each             = toset(["orders-api", "notify-svc"])
   name                 = "${var.project}/${each.key}"
   image_tag_mutability = "IMMUTABLE"

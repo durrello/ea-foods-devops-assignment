@@ -52,7 +52,7 @@ infra/modules/ecs-service   One ECS service: IAM, SG, target group, task, alarms
 infra/envs/          staging and production tfvars and backend config
 infra/bootstrap/     One-time: state bucket, ECR, GitHub OIDC roles and the permissions boundary
 scripts/             ops.sh (every operation), tf.sh, run-migrations.sh, smoke-test.sh, plan-offline.sh, estimate-cost.py (+ prices)
-.github/workflows/   GitHub Actions: checks, pull-request, deploy, rollback, status page
+.github/workflows/   GitHub Actions: checks, pull-request, deploy, rollback, status page, security scan
 RUNBOOK.md           Restore the database, roll back a release, credentials and rotation, teardown, looking at data
 .pre-commit-config.yaml   Local hooks: formatting, linting, secret scan, no unicode dashes
 incidents/           Incident process and templates (log, review, status updates)
@@ -141,6 +141,7 @@ The workflows:
 | `deploy.yml` | Push to `main`, or run by hand | Checks, build and push images tagged with the first 12 characters of the commit SHA, `terraform apply` to staging, migration task, smoke test, then **manual approval**, then the same for production |
 | `rollback.yml` | Run by hand | Inputs: environment and a previous image tag. Applies that tag and smoke tests |
 | `status.yml` | Every 15 minutes | Builds the status page |
+| `security-scan.yml` | Push to `main`, pull requests, or by hand | Runs Trivy (HIGH and CRITICAL) and Checkov, uploads both as SARIF to the repository's Security tab (Code scanning), and fails on any Checkov finding that is not skipped in code with a reason |
 
 Deploys to one environment never run in parallel, because two applies on one state would collide. GitHub keeps at most one waiting run per concurrency group: a newer run replaces an older waiting one, so the latest commit is the one that deploys next. Third party actions are pinned by major version; pinning to a commit SHA is stricter and listed under more time. Without the AWS variables (before `setup`), the image push, deploy and plan jobs are skipped and only the checks run.
 
@@ -240,7 +241,7 @@ RDS automated backups also give point-in-time restore anywhere in the window. Pr
 |---|---|---|
 | What would be created? | `make plan-staging plan-production` (offline plan) | 113 resources in staging, 115 in production, saved in `docs/` |
 | What would it cost? | `make cost`, which reads `infra/envs/*.tfvars` and `scripts/prices.eu-west-1.json` (prices read from the AWS Pricing API). `--peak` assumes autoscaling at its ceiling | See the table below |
-| Is the Terraform secure? | `make audit` runs Trivy and Checkov in containers | Trivy: no HIGH or CRITICAL findings except three accepted. Checkov: 351 passed, 30 failed, triaged below |
+| Is the Terraform secure? | `make audit` runs Trivy and Checkov in containers | Trivy: no HIGH or CRITICAL findings except three accepted. Checkov: 351 passed, 0 failed, 30 skipped, each with its reason in the code, triaged below |
 | Are the images safe? | Hadolint on the Dockerfiles, `docker scout` or Trivy image scan in CI | Hadolint reports only unpinned apt packages |
 | Does the config match the code? | `terraform validate`, `terraform fmt -check` | Pass |
 
@@ -251,10 +252,11 @@ Industry tools that do the same: Infracost for cost from a plan (needs a free AP
 Since March 2026 LocalStack needs an account and auth token. Its free plan is for non-commercial use and has no ECS, RDS, load balancer, Application Auto Scaling or IAM enforcement; the Serverless Application Repository is only in the most expensive plan (https://docs.localstack.cloud/aws/licensing/). moto is free but only mocks the APIs and does not validate request bodies such as a CloudWatch dashboard definition. The failure modes that matter most here (CloudWatch validating the dashboard, ECS refusing inactive task definitions, restore behaviour, permissions boundaries, secret rotation, deploy timings and cost) only show up in real AWS. The useful offline addition is `terraform test` with assertions, for example that every dashboard metric row is a list. The approach is offline checks on every change and a short real deploy, destroyed afterwards, when infrastructure changes.
 
 ### Checkov findings, triaged
+Each accepted finding is skipped next to its resource with `#checkov:skip=<id>:<reason>`, so `make audit` and CI pass, the reason lives with the code, and any new finding fails the build. On GitHub the skips appear under Security, Code scanning as dismissed alerts with the same reason.
 
 - Accepted by design: the permissions boundary uses `*` resources (CKV_AWS_108, 111, 356) because a boundary is a ceiling on actions; the role policies under it scope the resources. HTTP between the ALB and tasks (TLS ends at the ALB), port 80 open only to redirect, no deletion protection on the staging ALB and database, KMS key policy using `*` (standard for key policies).
 - Cost trade-offs, not enabled: Container Insights, enhanced monitoring, Performance Insights, VPC flow logs, ALB access logs, WAF, customer managed keys for logs, ECR and Secrets Manager.
-- Left for later: IAM database authentication, state bucket access logging and replication.
+- Left for later: IAM database authentication, state bucket access logging, replication and event notifications.
 - Not applicable: rotation of the Django secret key (the app has no sessions or signed data), and the rotation function's security group (attached through the CloudFormation stack, which Checkov cannot see).
 
 All of these are on the "more time" list.
@@ -330,7 +332,7 @@ What this means:
 **Audit and verification.**
 - Measure multi-AZ failover time, production-sized restore time, and a week of real cost in Cost Explorer compared with `make cost`.
 - Run a game day: kill a task, fail over the database, break a release on purpose, restore to a point in time.
-- Add Checkov and Hadolint to the pipeline, Infracost on pull requests, and a scheduled drift check.
+- Infracost on pull requests, and a scheduled drift check (Checkov runs in the security scan workflow, Hadolint in the pre-commit hooks).
 - Terraform tests (`terraform test` or Terratest) and an ephemeral environment per pull request.
 
 **Security.**

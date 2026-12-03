@@ -4,6 +4,7 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "rds" {
+  #checkov:skip=CKV_AWS_158:encrypted with the AWS managed key; customer managed key is a cost trade off
   for_each          = toset(["error", "slowquery"])
   name              = "/aws/rds/instance/${local.prefix}/${each.key}"
   retention_in_days = var.log_retention_days
