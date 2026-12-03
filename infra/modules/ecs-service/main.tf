@@ -4,6 +4,7 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "this" {
+  #checkov:skip=CKV_AWS_158:encrypted with the AWS managed key; customer managed key is a cost trade off
   name              = "/ecs/${local.full_name}"
   retention_in_days = var.log_retention_days
 }
@@ -107,6 +108,7 @@ resource "aws_vpc_security_group_egress_rule" "https_out" {
 }
 
 resource "aws_lb_target_group" "this" {
+  #checkov:skip=CKV_AWS_378:TLS ends at the ALB; the hop to tasks stays in private subnets
   name                 = substr(local.full_name, 0, 32)
   port                 = var.container_port
   protocol             = "HTTP"

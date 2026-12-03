@@ -8,6 +8,9 @@ locals {
 }
 
 data "aws_iam_policy_document" "alarm_topic_key" {
+  #checkov:skip=CKV_AWS_356:KMS key policy: * means this key
+  #checkov:skip=CKV_AWS_111:KMS key policy: * means this key
+  #checkov:skip=CKV_AWS_109:KMS key policy: * means this key
   statement {
     sid       = "AccountAdmin"
     actions   = ["kms:*"]

@@ -13,6 +13,8 @@ resource "random_password" "app_db" {
 }
 
 resource "aws_secretsmanager_secret" "django" {
+  #checkov:skip=CKV_AWS_149:encrypted with the AWS managed key; customer managed key is a cost trade off
+  #checkov:skip=CKV2_AWS_57:the app has no sessions or signed data, so rotating this key protects nothing
   name                    = "${local.prefix}/orders-api/django"
   description             = "Django secret key for orders-api"
   recovery_window_in_days = var.environment == "production" ? 30 : 0
@@ -24,6 +26,7 @@ resource "aws_secretsmanager_secret_version" "django" {
 }
 
 resource "aws_secretsmanager_secret" "app_db" {
+  #checkov:skip=CKV_AWS_149:encrypted with the AWS managed key; customer managed key is a cost trade off
   name                    = "${local.prefix}/orders-api/db-app"
   description             = "Least-privilege database user for orders-api, rotated by Secrets Manager"
   recovery_window_in_days = var.environment == "production" ? 30 : 0
@@ -47,6 +50,7 @@ resource "aws_secretsmanager_secret_version" "app_db" {
 }
 
 resource "aws_security_group" "rotation" {
+  #checkov:skip=CKV2_AWS_5:attached through the rotation CloudFormation stack, which Checkov cannot see
   name        = "${local.prefix}-db-rotation"
   description = "Secrets Manager rotation function for the app database user"
   vpc_id      = aws_vpc.main.id
@@ -171,6 +175,9 @@ resource "aws_db_parameter_group" "main" {
 }
 
 resource "aws_db_instance" "main" {
+  #checkov:skip=CKV_AWS_118:enhanced monitoring is a cost trade off
+  #checkov:skip=CKV_AWS_161:IAM database auth left for later; the app user secret rotates every 30 days
+  #checkov:skip=CKV_AWS_353:Performance Insights is a cost trade off
   identifier     = local.prefix
   engine         = "mysql"
   engine_version = "8.4"

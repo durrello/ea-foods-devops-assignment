@@ -53,6 +53,9 @@ locals {
 }
 
 data "aws_iam_policy_document" "workload_boundary" {
+  #checkov:skip=CKV_AWS_356:permissions boundary is a ceiling on actions; role policies scope resources
+  #checkov:skip=CKV_AWS_108:permissions boundary is a ceiling on actions; role policies scope resources
+  #checkov:skip=CKV_AWS_111:permissions boundary is a ceiling on actions; role policies scope resources
   statement {
     sid = "WorkloadCeiling"
     actions = [
